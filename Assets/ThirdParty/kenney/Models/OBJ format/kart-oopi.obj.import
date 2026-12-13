@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://drb2fw5l8pugg"
+path="res://.godot/imported/kart-oopi.obj-1d712c40b0445daa7b20608301bc4d8b.mesh"
+
+[deps]
+
+files=["res://.godot/imported/kart-oopi.obj-1d712c40b0445daa7b20608301bc4d8b.mesh"]
+
+source_file="res://Assets/ThirdParty/kenney/Models/OBJ format/kart-oopi.obj"
+dest_files=["res://.godot/imported/kart-oopi.obj-1d712c40b0445daa7b20608301bc4d8b.mesh", "res://.godot/imported/kart-oopi.obj-1d712c40b0445daa7b20608301bc4d8b.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

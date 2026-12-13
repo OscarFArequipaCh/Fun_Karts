@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://ds3esa4h2buhb"
+path="res://.godot/imported/debris-nut.obj-9d1be0e130429186f61b02ebc57c6e88.mesh"
+
+[deps]
+
+files=["res://.godot/imported/debris-nut.obj-9d1be0e130429186f61b02ebc57c6e88.mesh"]
+
+source_file="res://Assets/ThirdParty/kenney/Models/OBJ format/debris-nut.obj"
+dest_files=["res://.godot/imported/debris-nut.obj-9d1be0e130429186f61b02ebc57c6e88.mesh", "res://.godot/imported/debris-nut.obj-9d1be0e130429186f61b02ebc57c6e88.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

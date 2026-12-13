@@ -1,0 +1,72 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Vehicles/KartController.cs" id="1_kart"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_col"]
+size = Vector3(1, 0.5, 1.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(1, 0.35, 1.8)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.85, 0.15, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wheel"]
+albedo_color = Color(0.08, 0.08, 0.08, 1)
+
+[node name="Kart" type="CharacterBody3D"]
+script = ExtResource("1_kart")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.35, 0)
+shape = SubResource("BoxShape3D_col")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.4, 0)
+mesh = SubResource("BoxMesh_body")
+material_override = SubResource("Mat_body")
+
+[node name="WheelVisuals" type="Node3D" parent="Model"]
+
+[node name="WheelFrontLeft" type="MeshInstance3D" parent="Model/WheelVisuals"]
+position = Vector3(-0.55, 0.22, -0.6)
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("Mat_wheel")
+
+[node name="WheelFrontRight" type="MeshInstance3D" parent="Model/WheelVisuals"]
+position = Vector3(0.55, 0.22, -0.6)
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("Mat_wheel")
+
+[node name="WheelBackLeft" type="MeshInstance3D" parent="Model/WheelVisuals"]
+position = Vector3(-0.55, 0.22, 0.6)
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("Mat_wheel")
+
+[node name="WheelBackRight" type="MeshInstance3D" parent="Model/WheelVisuals"]
+position = Vector3(0.55, 0.22, 0.6)
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("Mat_wheel")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+position = Vector3(0, 1.8, 4.2)
+rotation = Vector3(-0.18, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+current = true
+fov = 70.0
+
+[node name="Audio" type="Node3D" parent="."]
+
+[node name="EngineAudio" type="AudioStreamPlayer3D" parent="Audio"]

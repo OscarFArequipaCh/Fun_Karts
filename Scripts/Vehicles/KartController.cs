@@ -1,0 +1,176 @@
+using Godot;
+
+namespace FunKarts.Vehicles;
+
+public partial class KartController : CharacterBody3D
+{
+	private enum DriftState
+	{
+		None,
+		Drifting,
+		Exiting,
+	}
+
+	[Export] public float MaxSpeed { get; set; } = 18f;
+	[Export] public float ReverseMaxSpeed { get; set; } = 8f;
+	[Export] public float Acceleration { get; set; } = 14f;
+	[Export] public float ReverseAcceleration { get; set; } = 10f;
+	[Export] public float BrakeStrength { get; set; } = 26f;
+	[Export] public float TurnSpeed { get; set; } = 2.2f;
+	[Export] public float GroundDamping { get; set; } = 6f;
+
+	[Export] public float MinimumDriftSpeed { get; set; } = 6f;
+	[Export] public float DriftSteerThreshold { get; set; } = 0.35f;
+	[Export] public float DriftSteeringMultiplier { get; set; } = 1.8f;
+	[Export] public float DriftRotationStrength { get; set; } = 3.2f;
+	[Export] public float NormalLateralGrip { get; set; } = 9f;
+	[Export] public float DriftLateralGrip { get; set; } = 1.8f;
+	[Export] public float DriftExitGripRecovery { get; set; } = 8f;
+
+	public bool IsDrifting => _driftState == DriftState.Drifting;
+
+	private DriftState _driftState = DriftState.None;
+	private float _lateralGrip;
+
+	public override void _Ready()
+	{
+		_lateralGrip = NormalLateralGrip;
+	}
+
+	public override void _PhysicsProcess(double delta)
+	{
+		float dt = (float)delta;
+		Vector3 velocity = Velocity;
+
+		if (!IsOnFloor())
+			velocity.Y += GetGravity().Y * dt;
+
+		Vector3 forward = HorizontalForward();
+		Vector3 right = HorizontalRight();
+		Vector3 planar = new Vector3(velocity.X, 0f, velocity.Z);
+
+		float forwardSpeed = planar.Dot(forward);
+		float lateralSpeed = planar.Dot(right);
+
+		forwardSpeed = ApplyLongitudinal(forwardSpeed, dt);
+		UpdateDriftState(forwardSpeed);
+		UpdateHeading(forwardSpeed, dt);
+
+		Vector3 momentum = forward * forwardSpeed + right * lateralSpeed;
+
+		forward = HorizontalForward();
+		right = HorizontalRight();
+
+		float nextForward = momentum.Dot(forward);
+		float nextLateral = momentum.Dot(right);
+
+		UpdateGrip(dt);
+		nextLateral *= Mathf.Exp(-_lateralGrip * dt);
+
+		Vector3 finalPlanar = forward * nextForward + right * nextLateral;
+		velocity.X = finalPlanar.X;
+		velocity.Z = finalPlanar.Z;
+
+		Velocity = velocity;
+		MoveAndSlide();
+	}
+
+	private float ApplyLongitudinal(float forwardSpeed, float dt)
+	{
+		bool accelerate = Input.IsActionPressed("accelerate");
+		bool reverse = Input.IsActionPressed("reverse");
+		bool handbrake = Input.IsActionPressed("handbrake");
+		bool driftRequested = IsDriftIntent() && forwardSpeed >= MinimumDriftSpeed;
+
+		if (accelerate)
+		{
+			forwardSpeed = Mathf.MoveToward(forwardSpeed, MaxSpeed, Acceleration * dt);
+		}
+		else if (reverse)
+		{
+			if (forwardSpeed > 0.01f)
+				forwardSpeed = Mathf.MoveToward(forwardSpeed, 0f, BrakeStrength * dt);
+			else
+				forwardSpeed = Mathf.MoveToward(forwardSpeed, -ReverseMaxSpeed, ReverseAcceleration * dt);
+		}
+		else if (!driftRequested && _driftState != DriftState.Drifting)
+		{
+			forwardSpeed = Mathf.MoveToward(forwardSpeed, 0f, GroundDamping * dt);
+		}
+
+		if (handbrake && !driftRequested && _driftState == DriftState.None && forwardSpeed > 0f)
+			forwardSpeed = Mathf.MoveToward(forwardSpeed, 0f, BrakeStrength * dt);
+
+		return forwardSpeed;
+	}
+
+	private void UpdateDriftState(float forwardSpeed)
+	{
+		bool intent = IsDriftIntent();
+		float enterSpeed = MinimumDriftSpeed;
+		float keepSpeed = MinimumDriftSpeed * 0.6f;
+		float threshold = _driftState == DriftState.None ? enterSpeed : keepSpeed;
+
+		if (intent && forwardSpeed >= threshold)
+			_driftState = DriftState.Drifting;
+		else if (_driftState == DriftState.Drifting)
+			_driftState = DriftState.Exiting;
+	}
+
+	private void UpdateHeading(float forwardSpeed, float dt)
+	{
+		if (!IsOnFloor())
+			return;
+
+		if (_driftState != DriftState.Drifting && Mathf.Abs(forwardSpeed) < 0.5f)
+			return;
+
+		float steer = Input.GetAxis("steer_right", "steer_left");
+		float direction = forwardSpeed >= 0f ? 1f : -1f;
+
+		float yawRate;
+		if (_driftState == DriftState.Drifting)
+		{
+			yawRate = Mathf.Clamp(
+				steer * TurnSpeed * DriftSteeringMultiplier,
+				-DriftRotationStrength,
+				DriftRotationStrength);
+		}
+		else
+		{
+			float speedFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) / MaxSpeed, 0.25f, 1f);
+			yawRate = steer * TurnSpeed * speedFactor;
+		}
+
+		RotateY(yawRate * direction * dt);
+	}
+
+	private void UpdateGrip(float dt)
+	{
+		float targetGrip = _driftState == DriftState.Drifting ? DriftLateralGrip : NormalLateralGrip;
+		_lateralGrip = Mathf.Lerp(_lateralGrip, targetGrip, 1f - Mathf.Exp(-DriftExitGripRecovery * dt));
+
+		if (_driftState == DriftState.Exiting && Mathf.Abs(_lateralGrip - NormalLateralGrip) < 0.05f)
+			_driftState = DriftState.None;
+	}
+
+	private bool IsDriftIntent()
+	{
+		float steer = Input.GetAxis("steer_right", "steer_left");
+		return Input.IsActionPressed("handbrake") && Mathf.Abs(steer) >= DriftSteerThreshold;
+	}
+
+	private Vector3 HorizontalForward()
+	{
+		Vector3 forward = -GlobalBasis.Z;
+		forward.Y = 0f;
+		return forward.Normalized();
+	}
+
+	private Vector3 HorizontalRight()
+	{
+		Vector3 right = GlobalBasis.X;
+		right.Y = 0f;
+		return right.Normalized();
+	}
+}

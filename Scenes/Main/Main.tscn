@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Tracks/TestTrack.tscn" id="1_track"]
+[ext_resource type="PackedScene" path="res://Scenes/Vehicles/Kart.tscn" id="2_kart"]
+
+[node name="Main" type="Node3D"]
+
+[node name="TestTrack" parent="." instance=ExtResource("1_track")]
+
+[node name="Kart" parent="." instance=ExtResource("2_kart")]
+position = Vector3(0, 0.2, 15)
