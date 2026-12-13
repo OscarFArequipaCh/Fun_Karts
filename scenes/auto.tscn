@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dyurv68lgcd72"]
+
+[ext_resource type="Script" uid="uid://bs7hdu88fxx1o" path="res://scripts/Auto.cs" id="1_7pkad"]
+[ext_resource type="PackedScene" uid="uid://symw1k32tnc5" path="res://assets/Models/GLB format/kart-oobi.glb" id="1_t25hp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o7tup"]
+
+[node name="CharacterBody3D" type="CharacterBody3D" unique_id=1157473204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66544414, 0)
+script = ExtResource("1_7pkad")
+
+[node name="kart-oobi2" parent="." unique_id=490780534 instance=ExtResource("1_t25hp")]
+transform = Transform3D(-0.4, -6.103258e-11, -3.496906e-08, 0, 0.39999938, -0.00069813133, 3.4969112e-08, -0.00069813133, -0.39999938, 0, -0.24866533, -0.030602723)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1342963766]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0)
+shape = SubResource("BoxShape3D_o7tup")

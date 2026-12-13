@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ylyqpk1smbr5"]
+
+[ext_resource type="PackedScene" uid="uid://b72kfs11pcrej" path="res://assets/Models/GLB format/debris-plate-small-a.glb" id="1_t1dia"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f4ihi"]
+size = Vector3(1, 0.6065674, 1)
+
+[node name="StaticBody3D" type="StaticBody3D" unique_id=361485435]
+
+[node name="debris-plate-small-a2" parent="." unique_id=749699407 instance=ExtResource("1_t1dia")]
+transform = Transform3D(8, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2122627098]
+transform = Transform3D(3.612734, 0, 0, 0, 0.16053317, 0, 0, 0, 3.6176593, 0, 0.05320722, 0)
+shape = SubResource("BoxShape3D_f4ihi")

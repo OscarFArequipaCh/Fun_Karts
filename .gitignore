@@ -1,0 +1,37 @@
+# === Godot 4 ===
+.godot/
+/android/
+export.cfg
+export_presets.cfg
+
+# === .NET / C# ===
+.mono/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+TestResults/
+*.nupkg
+
+# === Respaldos / temporales ===
+*.old
+*~
+*.swp
+*.tmp
+
+# === Herramientas de agente de este repo ===
+.github/modernize/.runtime/
+
+# === Salidas de exportación / build ===
+/export/
+/build/
+*.pck
+
+# === Sistema operativo ===
+.DS_Store
+._*
+Thumbs.db
+desktop.ini

@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://c6xfjknj73uak"]
+
+[ext_resource type="PackedScene" uid="uid://ylyqpk1smbr5" path="res://scenes/piso.tscn" id="1_yx8eg"]
+[ext_resource type="PackedScene" uid="uid://dyurv68lgcd72" path="res://scenes/auto.tscn" id="2_l8iau"]
+[ext_resource type="Script" uid="uid://bd1ge13lhasib" path="res://scripts/Camara.cs" id="3_camara"]
+
+[node name="Lvl1" type="Node3D" unique_id=1408211785]
+
+[node name="StaticBody3D" parent="." unique_id=361485435 instance=ExtResource("1_yx8eg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23795187, 0, -0.080435276)
+
+[node name="CharacterBody3D" parent="." unique_id=1157473204 instance=ExtResource("2_l8iau")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54890263, 0.37627494, 0.28105664)
+
+[node name="XRCamera3D" type="XRCamera3D" parent="CharacterBody3D" unique_id=1776798253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.013709664, 0.23436153, 1.1854305)
+script = ExtResource("3_camara")
