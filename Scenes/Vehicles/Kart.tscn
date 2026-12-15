@@ -1,7 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Vehicles/KartController.cs" id="1_kart"]
 [ext_resource type="Script" path="res://Scripts/Items/ItemInventory.cs" id="2_inventory"]
+[ext_resource type="Script" path="res://Scripts/Items/ItemUseComponent.cs" id="3_itemuse"]
+[ext_resource type="Script" path="res://Scripts/Items/TurboEffect.cs" id="4_turbo"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_col"]
 size = Vector3(1, 0.5, 1.8)
@@ -19,6 +21,34 @@ albedo_color = Color(0.85, 0.15, 0.15, 1)
 
 [sub_resource type="StandardMaterial3D" id="Mat_wheel"]
 albedo_color = Color(0.08, 0.08, 0.08, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_boost"]
+radius = 0.35
+height = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_boost"]
+albedo_color = Color(1, 0.9, 0.2, 0.35)
+emission_enabled = true
+emission = Color(1, 0.75, 0.1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_particle"]
+albedo_color = Color(1, 0.9, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.7, 0.1, 1)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleMat_boost"]
+direction = Vector3(0, 0, 1)
+spread = 20.0
+initial_velocity_min = 2.0
+initial_velocity_max = 5.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.05
+scale_max = 0.15
+
+[sub_resource type="SphereMesh" id="SphereMesh_particle"]
+radius = 0.08
+height = 0.16
 
 [node name="Kart" type="CharacterBody3D"]
 collision_layer = 2
@@ -75,3 +105,29 @@ fov = 70.0
 [node name="Audio" type="Node3D" parent="."]
 
 [node name="EngineAudio" type="AudioStreamPlayer3D" parent="Audio"]
+
+[node name="ItemUse" type="Node" parent="."]
+script = ExtResource("3_itemuse")
+
+[node name="TurboEffect" type="Node" parent="ItemUse"]
+script = ExtResource("4_turbo")
+
+[node name="Visual" type="Node3D" parent="ItemUse/TurboEffect"]
+visible = false
+
+[node name="Glow" type="MeshInstance3D" parent="ItemUse/TurboEffect/Visual"]
+position = Vector3(0, 0.45, -0.2)
+mesh = SubResource("SphereMesh_boost")
+material_override = SubResource("Mat_boost")
+
+[node name="Particles" type="CPUParticles3D" parent="ItemUse/TurboEffect/Visual"]
+position = Vector3(0, 0.35, 0.9)
+emitting = false
+amount = 24
+lifetime = 0.35
+one_shot = false
+process_material = SubResource("ParticleMat_boost")
+material_override = SubResource("Mat_particle")
+mesh = SubResource("SphereMesh_particle")
+
+[node name="Audio" type="AudioStreamPlayer3D" parent="ItemUse/TurboEffect"]

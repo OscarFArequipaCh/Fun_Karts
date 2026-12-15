@@ -6,5 +6,5 @@
 script = ExtResource("1_definition")
 Type = 3
 DisplayName = "Turbo"
-Description = "Objeto de utilidad de prueba. Aun no tiene efecto."
+Description = "Turbo arcade temporal: aumenta velocidad y aceleracion al usarlo."
 Enabled = true

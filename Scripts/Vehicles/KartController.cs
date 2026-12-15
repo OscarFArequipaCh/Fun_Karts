@@ -28,9 +28,18 @@ public partial class KartController : CharacterBody3D
 	[Export] public float DriftExitGripRecovery { get; set; } = 8f;
 
 	public bool IsDrifting => _driftState == DriftState.Drifting;
+	public bool IsBoostActive => _boostActive;
 
 	private DriftState _driftState = DriftState.None;
 	private float _lateralGrip;
+
+	private bool _boostActive;
+	private float _boostTimeRemaining;
+	private float _boostDuration;
+	private float _boostSpeedMultiplier = 1f;
+	private float _boostAccelerationMultiplier = 1f;
+	private float _boostTransitionTime = 0.2f;
+	private float _boostBlend;
 
 	public override void _Ready()
 	{
@@ -44,6 +53,8 @@ public partial class KartController : CharacterBody3D
 
 		if (!IsOnFloor())
 			velocity.Y += GetGravity().Y * dt;
+
+		UpdateBoost(dt);
 
 		Vector3 forward = HorizontalForward();
 		Vector3 right = HorizontalRight();
@@ -82,9 +93,12 @@ public partial class KartController : CharacterBody3D
 		bool handbrake = Input.IsActionPressed("handbrake");
 		bool driftRequested = IsDriftIntent() && forwardSpeed >= MinimumDriftSpeed;
 
+		float effectiveMaxSpeed = GetEffectiveMaxSpeed();
+		float effectiveAcceleration = GetEffectiveAcceleration();
+
 		if (accelerate)
 		{
-			forwardSpeed = Mathf.MoveToward(forwardSpeed, MaxSpeed, Acceleration * dt);
+			forwardSpeed = Mathf.MoveToward(forwardSpeed, effectiveMaxSpeed, effectiveAcceleration * dt);
 		}
 		else if (reverse)
 		{
@@ -138,7 +152,8 @@ public partial class KartController : CharacterBody3D
 		}
 		else
 		{
-			float speedFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) / MaxSpeed, 0.25f, 1f);
+			float steeringMaxSpeed = GetEffectiveMaxSpeed();
+			float speedFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) / steeringMaxSpeed, 0.25f, 1f);
 			yawRate = steer * TurnSpeed * speedFactor;
 		}
 
@@ -152,6 +167,61 @@ public partial class KartController : CharacterBody3D
 
 		if (_driftState == DriftState.Exiting && Mathf.Abs(_lateralGrip - NormalLateralGrip) < 0.05f)
 			_driftState = DriftState.None;
+	}
+
+	public bool TryActivateForwardBoost(float duration, float speedMultiplier, float accelerationMultiplier, float transitionTime)
+	{
+		if (_boostActive)
+			return false;
+
+		_boostDuration = Mathf.Max(duration, 0.01f);
+		_boostTimeRemaining = _boostDuration;
+		_boostSpeedMultiplier = Mathf.Max(speedMultiplier, 1f);
+		_boostAccelerationMultiplier = Mathf.Max(accelerationMultiplier, 1f);
+		_boostTransitionTime = Mathf.Max(transitionTime, 0.01f);
+		_boostActive = true;
+		return true;
+	}
+
+	private void UpdateBoost(float dt)
+	{
+		float targetBlend = 0f;
+		if (_boostActive)
+		{
+			_boostTimeRemaining -= dt;
+			if (_boostTimeRemaining <= 0f)
+			{
+				_boostActive = false;
+				_boostTimeRemaining = 0f;
+				targetBlend = 0f;
+			}
+			else
+			{
+				float fadeIn = _boostDuration - _boostTimeRemaining;
+				float fadeOut = _boostTimeRemaining;
+				targetBlend = Mathf.Clamp(Mathf.Min(fadeIn, fadeOut) / _boostTransitionTime, 0f, 1f);
+			}
+		}
+
+		_boostBlend = Mathf.MoveToward(_boostBlend, targetBlend, dt / _boostTransitionTime);
+		if (!_boostActive && _boostBlend <= 0.001f)
+		{
+			_boostBlend = 0f;
+			_boostSpeedMultiplier = 1f;
+			_boostAccelerationMultiplier = 1f;
+		}
+	}
+
+	private float GetEffectiveMaxSpeed()
+	{
+		float boosted = MaxSpeed * _boostSpeedMultiplier;
+		return Mathf.Lerp(MaxSpeed, boosted, _boostBlend);
+	}
+
+	private float GetEffectiveAcceleration()
+	{
+		float boosted = Acceleration * _boostAccelerationMultiplier;
+		return Mathf.Lerp(Acceleration, boosted, _boostBlend);
 	}
 
 	private bool IsDriftIntent()
