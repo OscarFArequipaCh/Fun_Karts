@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Items/ItemDefinition.cs" id="1_definition"]
+
+[resource]
+script = ExtResource("1_definition")
+Type = 1
+DisplayName = "Trampa"
+Description = "Objeto defensivo de prueba. Aun no tiene efecto."
+Enabled = true
