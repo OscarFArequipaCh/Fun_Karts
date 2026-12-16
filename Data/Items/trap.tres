@@ -6,5 +6,5 @@
 script = ExtResource("1_definition")
 Type = 1
 DisplayName = "Trampa"
-Description = "Objeto defensivo de prueba. Aun no tiene efecto."
+Description = "Trampa neutral: se coloca detras del kart y afecta a cualquier kart que la pise."
 Enabled = true

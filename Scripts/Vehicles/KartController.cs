@@ -29,6 +29,7 @@ public partial class KartController : CharacterBody3D
 
 	public bool IsDrifting => _driftState == DriftState.Drifting;
 	public bool IsBoostActive => _boostActive;
+	public bool IsHazardActive => _hazardActive;
 
 	private DriftState _driftState = DriftState.None;
 	private float _lateralGrip;
@@ -40,6 +41,15 @@ public partial class KartController : CharacterBody3D
 	private float _boostAccelerationMultiplier = 1f;
 	private float _boostTransitionTime = 0.2f;
 	private float _boostBlend;
+
+	private bool _hazardActive;
+	private float _hazardTimeRemaining;
+	private float _hazardDuration;
+	private float _hazardSpeedMultiplier = 1f;
+	private float _hazardControlDisruptionStrength;
+	private float _hazardTransitionTime = 0.25f;
+	private float _hazardBlend;
+	private float _hazardPhase;
 
 	public override void _Ready()
 	{
@@ -55,6 +65,7 @@ public partial class KartController : CharacterBody3D
 			velocity.Y += GetGravity().Y * dt;
 
 		UpdateBoost(dt);
+		UpdateHazard(dt);
 
 		Vector3 forward = HorizontalForward();
 		Vector3 right = HorizontalRight();
@@ -141,12 +152,13 @@ public partial class KartController : CharacterBody3D
 
 		float steer = Input.GetAxis("steer_right", "steer_left");
 		float direction = forwardSpeed >= 0f ? 1f : -1f;
+		float controlResponse = 1f - (0.45f * _hazardBlend * Mathf.Clamp(_hazardControlDisruptionStrength, 0f, 1f));
 
 		float yawRate;
 		if (_driftState == DriftState.Drifting)
 		{
 			yawRate = Mathf.Clamp(
-				steer * TurnSpeed * DriftSteeringMultiplier,
+				steer * TurnSpeed * DriftSteeringMultiplier * controlResponse,
 				-DriftRotationStrength,
 				DriftRotationStrength);
 		}
@@ -154,10 +166,11 @@ public partial class KartController : CharacterBody3D
 		{
 			float steeringMaxSpeed = GetEffectiveMaxSpeed();
 			float speedFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) / steeringMaxSpeed, 0.25f, 1f);
-			yawRate = steer * TurnSpeed * speedFactor;
+			yawRate = steer * TurnSpeed * speedFactor * controlResponse;
 		}
 
-		RotateY(yawRate * direction * dt);
+		float wobble = Mathf.Sin(_hazardPhase) * _hazardBlend * Mathf.Clamp(_hazardControlDisruptionStrength, 0f, 1f) * 1.4f;
+		RotateY((yawRate + wobble) * direction * dt);
 	}
 
 	private void UpdateGrip(float dt)
@@ -215,13 +228,62 @@ public partial class KartController : CharacterBody3D
 	private float GetEffectiveMaxSpeed()
 	{
 		float boosted = MaxSpeed * _boostSpeedMultiplier;
-		return Mathf.Lerp(MaxSpeed, boosted, _boostBlend);
+		float speed = Mathf.Lerp(MaxSpeed, boosted, _boostBlend);
+		float hazardMultiplier = Mathf.Lerp(1f, _hazardSpeedMultiplier, _hazardBlend);
+		return speed * hazardMultiplier;
 	}
 
 	private float GetEffectiveAcceleration()
 	{
 		float boosted = Acceleration * _boostAccelerationMultiplier;
-		return Mathf.Lerp(Acceleration, boosted, _boostBlend);
+		float acceleration = Mathf.Lerp(Acceleration, boosted, _boostBlend);
+		float hazardMultiplier = Mathf.Lerp(1f, _hazardSpeedMultiplier, _hazardBlend);
+		return acceleration * hazardMultiplier;
+	}
+
+	public void ApplySpeedControlHazard(float duration, float speedMultiplier, float controlDisruptionStrength, float transitionTime)
+	{
+		_hazardDuration = Mathf.Max(duration, 0.01f);
+		_hazardTimeRemaining = _hazardDuration;
+		_hazardSpeedMultiplier = Mathf.Clamp(speedMultiplier, 0.2f, 1f);
+		_hazardControlDisruptionStrength = Mathf.Clamp(controlDisruptionStrength, 0f, 2f);
+		_hazardTransitionTime = Mathf.Max(transitionTime, 0.01f);
+		_hazardActive = true;
+	}
+
+	private void UpdateHazard(float dt)
+	{
+		if (_hazardActive)
+		{
+			_hazardPhase += dt * 18f;
+			_hazardTimeRemaining -= dt;
+		}
+
+		float targetBlend = 0f;
+		if (_hazardActive)
+		{
+			if (_hazardTimeRemaining <= 0f)
+			{
+				_hazardActive = false;
+				_hazardTimeRemaining = 0f;
+				targetBlend = 0f;
+			}
+			else
+			{
+				float fadeIn = _hazardDuration - _hazardTimeRemaining;
+				float fadeOut = _hazardTimeRemaining;
+				targetBlend = Mathf.Clamp(Mathf.Min(fadeIn, fadeOut) / _hazardTransitionTime, 0f, 1f);
+			}
+		}
+
+		_hazardBlend = Mathf.MoveToward(_hazardBlend, targetBlend, dt / _hazardTransitionTime);
+		if (!_hazardActive && _hazardBlend <= 0.001f)
+		{
+			_hazardBlend = 0f;
+			_hazardSpeedMultiplier = 1f;
+			_hazardControlDisruptionStrength = 0f;
+			_hazardPhase = 0f;
+		}
 	}
 
 	private bool IsDriftIntent()

@@ -1,9 +1,11 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Vehicles/KartController.cs" id="1_kart"]
 [ext_resource type="Script" path="res://Scripts/Items/ItemInventory.cs" id="2_inventory"]
 [ext_resource type="Script" path="res://Scripts/Items/ItemUseComponent.cs" id="3_itemuse"]
 [ext_resource type="Script" path="res://Scripts/Items/TurboEffect.cs" id="4_turbo"]
+[ext_resource type="Script" path="res://Scripts/Items/TrapEffect.cs" id="5_trap"]
+[ext_resource type="PackedScene" path="res://Scenes/Items/Trap.tscn" id="6_trap_scene"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_col"]
 size = Vector3(1, 0.5, 1.8)
@@ -111,6 +113,10 @@ script = ExtResource("3_itemuse")
 
 [node name="TurboEffect" type="Node" parent="ItemUse"]
 script = ExtResource("4_turbo")
+
+[node name="TrapEffect" type="Node" parent="ItemUse"]
+script = ExtResource("5_trap")
+TrapScene = ExtResource("6_trap_scene")
 
 [node name="Visual" type="Node3D" parent="ItemUse/TurboEffect"]
 visible = false
