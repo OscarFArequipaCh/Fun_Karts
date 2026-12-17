@@ -28,6 +28,7 @@ public partial class Trap : Area3D
 
 	public override void _Ready()
 	{
+		AddToGroup("traps");
 		BodyEntered += OnBodyEntered;
 		_expiryTimer = GetTree().CreateTimer(ExpirySeconds);
 		_expiryTimer.Timeout += Expire;
@@ -46,10 +47,25 @@ public partial class Trap : Area3D
 		if (body is not KartController kart)
 			return;
 
+		TryResolveForKart(kart);
+	}
+
+	public void TryResolveForKart(KartController kart)
+	{
+		if (_triggered || kart == null || !IsInstanceValid(kart))
+			return;
+
+		if (!OverlapsBody(kart))
+			return;
+
 		_triggered = true;
 		SetDeferred(Area3D.PropertyName.Monitoring, false);
-		kart.ApplySpeedControlHazard(EffectDuration, AffectedSpeedMultiplier, ControlDisruptionStrength, EffectTransitionTime);
-		QueueFree();
+
+		if (!kart.IsInvulnerable)
+			kart.ApplySpeedControlHazard(EffectDuration, AffectedSpeedMultiplier, ControlDisruptionStrength, EffectTransitionTime);
+
+		if (!IsQueuedForDeletion())
+			QueueFree();
 	}
 
 	private void Expire()

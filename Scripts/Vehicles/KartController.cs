@@ -1,4 +1,5 @@
 using Godot;
+using FunKarts.Items;
 
 namespace FunKarts.Vehicles;
 
@@ -31,6 +32,7 @@ public partial class KartController : CharacterBody3D
 	public bool IsBoostActive => _boostActive;
 	public bool IsHazardActive => _hazardActive;
 	public bool IsStopActive => _stopActive;
+	public bool IsInvulnerable => _invulnerabilityActive;
 
 	private DriftState _driftState = DriftState.None;
 	private float _lateralGrip;
@@ -55,6 +57,9 @@ public partial class KartController : CharacterBody3D
 	private bool _stopActive;
 	private float _stopTimeRemaining;
 
+	private bool _invulnerabilityActive;
+	private float _invulnerabilityTimeRemaining;
+
 	public override void _Ready()
 	{
 		_lateralGrip = NormalLateralGrip;
@@ -71,6 +76,7 @@ public partial class KartController : CharacterBody3D
 		UpdateBoost(dt);
 		UpdateHazard(dt);
 		UpdateStop(dt);
+		UpdateInvulnerability(dt);
 
 		Vector3 forward = HorizontalForward();
 		Vector3 right = HorizontalRight();
@@ -287,6 +293,42 @@ public partial class KartController : CharacterBody3D
 
 		_stopActive = false;
 		_stopTimeRemaining = 0f;
+	}
+
+	public bool TryApplyInvulnerability(float duration)
+	{
+		if (_invulnerabilityActive)
+			return false;
+
+		_invulnerabilityActive = true;
+		_invulnerabilityTimeRemaining = Mathf.Max(duration, 0.01f);
+		return true;
+	}
+
+	private void UpdateInvulnerability(float dt)
+	{
+		if (!_invulnerabilityActive)
+			return;
+
+		_invulnerabilityTimeRemaining -= dt;
+		if (_invulnerabilityTimeRemaining > 0f)
+			return;
+
+		_invulnerabilityActive = false;
+		_invulnerabilityTimeRemaining = 0f;
+		ResolveOverlappingTraps();
+	}
+
+	private void ResolveOverlappingTraps()
+	{
+		if (!IsInsideTree())
+			return;
+
+		foreach (Node node in GetTree().GetNodesInGroup("traps"))
+		{
+			if (node is Trap trap)
+				trap.TryResolveForKart(this);
+		}
 	}
 
 	private void UpdateHazard(float dt)

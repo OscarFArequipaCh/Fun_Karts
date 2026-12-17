@@ -117,7 +117,8 @@ public partial class Projectile : CharacterBody3D
 			if (kart == _shooter && _shooterCollisionIgnored)
 				return false;
 
-			kart.ApplyStopEffect(StopDuration);
+			if (!kart.IsInvulnerable)
+				kart.ApplyStopEffect(StopDuration);
 			Consume();
 			return true;
 		}
