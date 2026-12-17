@@ -30,6 +30,7 @@ public partial class KartController : CharacterBody3D
 	public bool IsDrifting => _driftState == DriftState.Drifting;
 	public bool IsBoostActive => _boostActive;
 	public bool IsHazardActive => _hazardActive;
+	public bool IsStopActive => _stopActive;
 
 	private DriftState _driftState = DriftState.None;
 	private float _lateralGrip;
@@ -51,6 +52,9 @@ public partial class KartController : CharacterBody3D
 	private float _hazardBlend;
 	private float _hazardPhase;
 
+	private bool _stopActive;
+	private float _stopTimeRemaining;
+
 	public override void _Ready()
 	{
 		_lateralGrip = NormalLateralGrip;
@@ -66,6 +70,7 @@ public partial class KartController : CharacterBody3D
 
 		UpdateBoost(dt);
 		UpdateHazard(dt);
+		UpdateStop(dt);
 
 		Vector3 forward = HorizontalForward();
 		Vector3 right = HorizontalRight();
@@ -99,6 +104,9 @@ public partial class KartController : CharacterBody3D
 
 	private float ApplyLongitudinal(float forwardSpeed, float dt)
 	{
+		if (_stopActive)
+			return Mathf.MoveToward(forwardSpeed, 0f, BrakeStrength * 4f * dt);
+
 		bool accelerate = Input.IsActionPressed("accelerate");
 		bool reverse = Input.IsActionPressed("reverse");
 		bool handbrake = Input.IsActionPressed("handbrake");
@@ -131,6 +139,12 @@ public partial class KartController : CharacterBody3D
 
 	private void UpdateDriftState(float forwardSpeed)
 	{
+		if (_stopActive)
+		{
+			_driftState = DriftState.None;
+			return;
+		}
+
 		bool intent = IsDriftIntent();
 		float enterSpeed = MinimumDriftSpeed;
 		float keepSpeed = MinimumDriftSpeed * 0.6f;
@@ -144,7 +158,7 @@ public partial class KartController : CharacterBody3D
 
 	private void UpdateHeading(float forwardSpeed, float dt)
 	{
-		if (!IsOnFloor())
+		if (!IsOnFloor() || _stopActive)
 			return;
 
 		if (_driftState != DriftState.Drifting && Mathf.Abs(forwardSpeed) < 0.5f)
@@ -175,8 +189,11 @@ public partial class KartController : CharacterBody3D
 
 	private void UpdateGrip(float dt)
 	{
-		float targetGrip = _driftState == DriftState.Drifting ? DriftLateralGrip : NormalLateralGrip;
-		_lateralGrip = Mathf.Lerp(_lateralGrip, targetGrip, 1f - Mathf.Exp(-DriftExitGripRecovery * dt));
+		float targetGrip = _stopActive
+			? 60f
+			: (_driftState == DriftState.Drifting ? DriftLateralGrip : NormalLateralGrip);
+		float recovery = _stopActive ? 20f : DriftExitGripRecovery;
+		_lateralGrip = Mathf.Lerp(_lateralGrip, targetGrip, 1f - Mathf.Exp(-recovery * dt));
 
 		if (_driftState == DriftState.Exiting && Mathf.Abs(_lateralGrip - NormalLateralGrip) < 0.05f)
 			_driftState = DriftState.None;
@@ -249,6 +266,27 @@ public partial class KartController : CharacterBody3D
 		_hazardControlDisruptionStrength = Mathf.Clamp(controlDisruptionStrength, 0f, 2f);
 		_hazardTransitionTime = Mathf.Max(transitionTime, 0.01f);
 		_hazardActive = true;
+	}
+
+	public void ApplyStopEffect(float duration)
+	{
+		_stopActive = true;
+		_stopTimeRemaining = Mathf.Max(duration, 0.01f);
+		_driftState = DriftState.None;
+		Velocity = new Vector3(0f, Velocity.Y, 0f);
+	}
+
+	private void UpdateStop(float dt)
+	{
+		if (!_stopActive)
+			return;
+
+		_stopTimeRemaining -= dt;
+		if (_stopTimeRemaining > 0f)
+			return;
+
+		_stopActive = false;
+		_stopTimeRemaining = 0f;
 	}
 
 	private void UpdateHazard(float dt)

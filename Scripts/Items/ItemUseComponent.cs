@@ -7,16 +7,19 @@ public partial class ItemUseComponent : Node
 	[Export] public NodePath InventoryPath { get; set; } = "../ItemInventory";
 	[Export] public NodePath TurboEffectPath { get; set; } = "TurboEffect";
 	[Export] public NodePath TrapEffectPath { get; set; } = "TrapEffect";
+	[Export] public NodePath ProjectileEffectPath { get; set; } = "ProjectileEffect";
 
 	private ItemInventory _inventory;
 	private TurboEffect _turboEffect;
 	private TrapEffect _trapEffect;
+	private ProjectileEffect _projectileEffect;
 
 	public override void _Ready()
 	{
 		_inventory = GetNodeOrNull<ItemInventory>(InventoryPath);
 		_turboEffect = GetNodeOrNull<TurboEffect>(TurboEffectPath);
 		_trapEffect = GetNodeOrNull<TrapEffect>(TrapEffectPath);
+		_projectileEffect = GetNodeOrNull<ProjectileEffect>(ProjectileEffectPath);
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -51,6 +54,8 @@ public partial class ItemUseComponent : Node
 				return _turboEffect != null && _turboEffect.TryActivate();
 			case ItemType.Trap:
 				return _trapEffect != null && _trapEffect.TryActivate();
+			case ItemType.Projectile:
+				return _projectileEffect != null && _projectileEffect.TryActivate();
 			default:
 				return false;
 		}
